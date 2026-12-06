@@ -12,6 +12,18 @@
 // the body at 1 KB, and returns generic errors; details go to the function logs.
 import { createClient } from "@supabase/supabase-js";
 
+// The project's secret key: the new default secret key (SUPABASE_SECRET_KEYS, a JSON map by name)
+// when the platform provides it, else the legacy service_role key.
+function secretKey(): string | undefined {
+  try {
+    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
+    if (typeof key === "string" && key) return key;
+  } catch {
+    // Not JSON: use the legacy key.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 const API_URL = (Deno.env.get("API_V3_URL") || "https://api.cryptorank.io/v3").replace(/\/+$/, "");
 const MAX_BODY_BYTES = 1024;
 const MAX_SYMBOLS = 5;
@@ -62,7 +74,7 @@ Deno.serve(async (req) => {
 
   const apiKey = Deno.env.get("CRYPTORANK_API_KEY");
   const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = secretKey();
   if (!apiKey || !url || !serviceKey) {
     console.error("cryptorank-lookup: CRYPTORANK_API_KEY or the Supabase settings are missing.");
     return json({ error: "The lookup isn't configured." }, 500);
