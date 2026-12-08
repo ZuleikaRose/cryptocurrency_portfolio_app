@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import { AppProvider } from "./state/AppStore.jsx";
 import { registerServiceWorker, watchInstallPrompt } from "./lib/pwa.js";
 import { detectLanguage, loadDictionary } from "./lib/i18n.js";
+import { HreflangLinks } from "./components/HreflangLinks.jsx";
 
 watchInstallPrompt();
 registerServiceWorker();
@@ -18,6 +19,7 @@ function render() {
   createRoot(document.getElementById("root")).render(
     <StrictMode>
       <BrowserRouter>
+        <HreflangLinks />
         <AppProvider>
           <App />
         </AppProvider>
