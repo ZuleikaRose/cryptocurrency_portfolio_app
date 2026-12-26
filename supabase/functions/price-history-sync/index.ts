@@ -10,6 +10,18 @@
 // logs and the server-only cpa.price_history_sync row. Coinbase's and Kraken's candles need no key.
 import { createClient } from "@supabase/supabase-js";
 
+// The project's secret key: the new default secret key (SUPABASE_SECRET_KEYS, a JSON map by name)
+// when the platform provides it, else the legacy service_role key.
+function secretKey(): string | undefined {
+  try {
+    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
+    if (typeof key === "string" && key) return key;
+  } catch {
+    // Not JSON: use the legacy key.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 const CANDLES_URL = "https://api.exchange.coinbase.com/products";
 // Coinbase products per CPA coin. The later ones cover days before a ticker change (POL and
 // RENDER replaced MATIC and RNDR), so only backfill reads them. TRON, USDC and Maker come from
@@ -175,7 +187,7 @@ Deno.serve(async (req) => {
   const length = Number(req.headers.get("Content-Length") ?? "0");
   if (!Number.isFinite(length) || length > MAX_BODY_BYTES) return json(req, { error: "Request body too large." }, 413);
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, secretKey()!, {
     db: { schema: "cpa" },
     auth: { persistSession: false },
   });

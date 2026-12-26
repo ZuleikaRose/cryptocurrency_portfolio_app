@@ -16,6 +16,18 @@ import { createClient } from "@supabase/supabase-js";
 import { bitcoinWallet, ethereumWallet, LookupError, normaliseAddress, type Wallet } from "./lookup.ts";
 import { priceHistory } from "./prices.ts";
 
+// The project's secret key: the new default secret key (SUPABASE_SECRET_KEYS, a JSON map by name)
+// when the platform provides it, else the legacy service_role key.
+function secretKey(): string | undefined {
+  try {
+    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
+    if (typeof key === "string" && key) return key;
+  } catch {
+    // Not JSON: use the legacy key.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 const MAX_BODY_BYTES = 1024;
 const LIMIT_PER_USER = 10;
 const LIMIT_PER_IP = 30;
@@ -61,7 +73,7 @@ Deno.serve(async (req) => {
   const length = Number(req.headers.get("Content-Length") ?? "0");
   if (!Number.isFinite(length) || length > MAX_BODY_BYTES) return json(req, { error: "Request body too large." }, 413);
 
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = secretKey();
   const url = Deno.env.get("SUPABASE_URL");
   if (!serviceKey || !url) {
     console.error("wallet-lookup: Supabase settings are missing.");

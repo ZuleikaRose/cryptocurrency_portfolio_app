@@ -10,6 +10,18 @@
 // `supabase secrets set --env-file`); it is never logged or returned.
 import { createClient } from "@supabase/supabase-js";
 
+// The project's secret key: the new default secret key (SUPABASE_SECRET_KEYS, a JSON map by name)
+// when the platform provides it, else the legacy service_role key.
+function secretKey(): string | undefined {
+  try {
+    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
+    if (typeof key === "string" && key) return key;
+  } catch {
+    // Not JSON: use the legacy key.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 const API_URL = "https://api.cryptorank.io/v3";
 // Pages of 100 coins sorted by rank, 1 credit each. Every ranked mapped coin is in the top 200.
 const PAGES = 2;
@@ -109,7 +121,7 @@ Deno.serve(async (req) => {
     console.error("cryptorank-sync: CRYPTORANK_API_KEY is not set.");
     return json(req, { status: "error", error: "The sync isn't configured." }, 500);
   }
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, secretKey()!, {
     db: { schema: "cpa" },
     auth: { persistSession: false },
   });

@@ -17,6 +17,8 @@
 -- Cards are never stored in full: only brand, last 4 digits and expiry (lib/billing.js).
 --
 -- Run:  psql "$DATABASE_URL" -f schema.sql
+--   with sslmode=verify-full and sslrootcert=<the Supabase CA certificate, from Database settings>
+--   on the connection string: SSL enforcement is on, and verify-full checks the server as well.
 
 BEGIN;
 
